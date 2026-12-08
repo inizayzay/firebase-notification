@@ -1,6 +1,5 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import '../services/auth_service.dart';
-import 'profile_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -32,13 +31,10 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      final result = await AuthService.login(
-        email: _emailController.text,
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: _emailController.text.trim(),
         password: _passwordController.text,
       );
-
-      final String idToken = result['idToken'] ?? '';
-      final String email = result['email'] ?? _emailController.text;
 
       if (!mounted) return;
 
@@ -49,15 +45,37 @@ class _LoginScreenState extends State<LoginScreen> {
           duration: Duration(seconds: 2),
         ),
       );
-
-      // Pindah ke Halaman Profile dan hapus riwayat login
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => ProfileScreen(
-            idToken: idToken,
-            initialEmail: email,
+      // AuthWrapper di main.dart otomatis mengarahkan ke DashboardScreen
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      final message = switch (e.code) {
+        'user-not-found' => 'Email tidak terdaftar.',
+        'wrong-password' => 'Password salah. Silakan periksa kembali.',
+        'invalid-credential' => 'Email atau password yang dimasukkan salah.',
+        'invalid-email' => 'Format email tidak valid.',
+        'user-disabled' => 'Akun pengguna ini telah dinonaktifkan.',
+        'too-many-requests' =>
+          'Terlalu banyak percobaan gagal. Silakan coba lagi nanti.',
+        'network-request-failed' =>
+          'Gagal terhubung ke jaringan. Periksa koneksi internet Anda.',
+        _ => e.message ?? 'Login gagal. Silakan coba lagi.',
+      };
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.error_outline, color: Colors.white),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  message,
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+            ],
           ),
+          backgroundColor: Colors.red.shade700,
+          behavior: SnackBarBehavior.floating,
         ),
       );
     } catch (e) {

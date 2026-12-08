@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-
-import 'firebase_options.dart';
-import 'notification_service.dart';
-import 'screens/login_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:login_firebase/firebase_options.dart';
+import 'package:login_firebase/notification_service.dart';
+import 'package:login_firebase/screens/dashboard_screen.dart';
+import 'package:login_firebase/screens/login_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,7 +27,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Firebase Auth Demo',
-      navigatorKey: navigatorKey, // BARU: agar bisa navigasi dari notifikasi
+      navigatorKey: navigatorKey, // agar bisa navigasi dari notifikasi
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -35,7 +36,30 @@ class MyApp extends StatelessWidget {
           brightness: Brightness.light,
         ),
       ),
-      home: const LoginScreen(),
+      home: const AuthWrapper(),
+    );
+  }
+}
+
+class AuthWrapper extends StatelessWidget {
+  const AuthWrapper({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final user = snapshot.data;
+        if (user != null) {
+          return DashboardScreen(user: user);
+        }
+        return const LoginScreen();
+      },
     );
   }
 }
